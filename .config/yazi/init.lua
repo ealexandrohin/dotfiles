@@ -2,9 +2,17 @@ require("git"):setup({
 	order = 1500,
 })
 
+local pane_width = 0
+local original_redraw = Current.redraw
+
 local function try(f)
 	local ok, res = pcall(f)
 	return (ok and res) or ""
+end
+
+function Current:redraw(...)
+	pane_width = self._area.w
+	return original_redraw(self, ...)
 end
 
 -- size owner permissions btime
@@ -45,5 +53,10 @@ function Linemode:all()
 		return os.date("%H:%M %d/%m/%Y", math.floor(btime))
 	end)
 
-	return string.format("%6s %9s %10s %16s", size_str, owner_str, perm_str, btime_str)
+	local line = string.format("%6s %9s %10s %16s", size_str, owner_str, perm_str, btime_str)
+
+	local line_width = ui.Line(line):width()
+	local name_width = ui.Line(tostring(file.name)):width()
+
+	return line_width + name_width < pane_width and line or ""
 end
